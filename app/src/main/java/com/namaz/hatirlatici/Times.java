@@ -42,7 +42,7 @@ public class Times {
             }
         }
         if (Store.times(c, today.toString()) == null) {
-            throw last != null ? last : new Exception("Bugünün vakitleri alınamadı");
+            throw last != null ? last : new Exception(L.t("err_today"));
         }
     }
 
@@ -68,7 +68,7 @@ public class Times {
         con.setRequestProperty("User-Agent", "NamazHatirlatici/1.0");
         try {
             int code = con.getResponseCode();
-            if (code != 200) throw new Exception("Sunucu cevabı: " + code);
+            if (code != 200) throw new Exception(L.t("err_server", code));
             StringBuilder sb = new StringBuilder();
             try (BufferedReader r = new BufferedReader(
                     new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
@@ -87,7 +87,7 @@ public class Times {
                         + hm(t, "Asr") + "," + hm(t, "Maghrib") + "," + hm(t, "Isha");
                 days.put(key, v);
             }
-            if (days.isEmpty()) throw new Exception("Vakit bulunamadı");
+            if (days.isEmpty()) throw new Exception(L.t("err_none"));
             Store.putTimes(c, days);
         } finally {
             con.disconnect();

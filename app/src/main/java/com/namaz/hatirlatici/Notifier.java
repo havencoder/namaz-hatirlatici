@@ -19,12 +19,12 @@ public class Notifier {
 
     private static NotificationManager nm(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CH, "Namaz vakitleri",
+        NotificationChannel ch = new NotificationChannel(CH, L.t("ch_main"),
                 NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Vakit girişi ve hatırlatmalar");
+        ch.setDescription(L.t("ch_main_d"));
         ch.enableVibration(true);
         nm.createNotificationChannel(ch);
-        NotificationChannel info = new NotificationChannel(CH_INFO, "Cuma, sahur ve haftalık özet",
+        NotificationChannel info = new NotificationChannel(CH_INFO, L.t("ch_info"),
                 NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(info);
         return nm;
@@ -36,13 +36,12 @@ public class Notifier {
         String name = i.getStringExtra("name");
         String title;
         if (Store.ramazan(c) && "Akşam".equals(name)) {
-            title = "🌙 İftar vakti! Akşam vakti girdi (" + i.getStringExtra("startHm") + ")";
+            title = L.t("iftar_title", i.getStringExtra("startHm"));
         } else {
-            title = "🕌 " + name + " vakti girdi (" + i.getStringExtra("startHm") + ")";
+            title = L.t("entry_title", L.prayer(name), i.getStringExtra("startHm"));
         }
-        String text = "Vaktin çıkmasına " + Rules.dur(left) + " var ("
-                + i.getStringExtra("endName") + " " + i.getStringExtra("endHm") + ").\n"
-                + "Kıldığında \"Kıldım\"a dokun.";
+        String text = L.t("entry_text", Rules.dur(left), L.prayer(i.getStringExtra("endName")),
+                i.getStringExtra("endHm"));
         show(c, title, text, i.getStringExtra("key"));
         return title;
     }
@@ -58,30 +57,35 @@ public class Notifier {
     }
 
     public static String cuma(Context c, Intent i) {
-        String t = "🕌 Cuma namazına hazırlan";
-        info(c, t, "Öğle ezanı " + i.getStringExtra("startHm")
-                + ". Camiye erken gitmek için hazırlanma vakti.");
+        String t = L.t("cuma_title");
+        info(c, t, L.t("cuma_text", i.getStringExtra("startHm")));
         return t;
     }
 
     public static String sahur(Context c, Intent i) {
-        String t = "🌙 Sahur vakti";
-        info(c, t, "İmsak " + i.getStringExtra("startHm") + ". Sahura kalkma vakti.");
+        String t = L.t("sahur_title");
+        info(c, t, L.t("sahur_text", i.getStringExtra("startHm")));
+        return t;
+    }
+
+    public static String teravih(Context c, Intent i) {
+        String t = L.t("teravih_title");
+        info(c, t, L.t("teravih_text", i.getStringExtra("startHm")));
         return t;
     }
 
     public static String weekly(Context c) {
         Stats.close(c);
         Stats.Week w = Stats.week(c, Stats.monday(LocalDate.now()));
-        String t = "📊 Bu hafta " + w.kilinanToplam() + "/" + w.toplamToplam() + " vakit kıldın";
+        String t = L.t("weekly_title", w.kilinanToplam(), w.toplamToplam());
         String note = Rules.weeklyNote(Store.ton(c), w.kilinanToplam(), w.toplamToplam(),
                 w.enZayif(), Stats.zorlaniyor(c));
         StringBuilder sb = new StringBuilder(note);
         if (!w.kacan.isEmpty()) {
-            sb.append("\n\nKılınmayanlar:");
+            sb.append("\n\n").append(L.t("weekly_missed"));
             for (String s : w.kacan) sb.append("\n• ").append(s);
         }
-        sb.append("\n\nRaporu kendine göndermek için uygulamayı aç.");
+        sb.append("\n\n").append(L.t("weekly_open"));
         info(c, t, sb.toString());
         return t;
     }
@@ -107,8 +111,8 @@ public class Notifier {
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(openApp(c))
                 .setAutoCancel(true)
-                .addAction(new Notification.Action.Builder(ic, "✅ Kıldım", pd).build())
-                .addAction(new Notification.Action.Builder(ic, "🕌 Cemaatle kıldım", pc).build())
+                .addAction(new Notification.Action.Builder(ic, L.t("btn_p"), pd).build())
+                .addAction(new Notification.Action.Builder(ic, L.t("btn_c"), pc).build())
                 .build();
         nm.notify(ID, n);
     }
@@ -127,11 +131,11 @@ public class Notifier {
 
     /** "Kıldım"dan sonra kısa bir teşekkür, birkaç saniyede kaybolur. */
     public static void accepted(Context c) {
-        String title = Store.ton(c) == Rules.TON_COCUK ? "Aferin! Bir yıldız kazandın ⭐" : "Allah kabul etsin 🤲";
+        String title = L.t(Store.ton(c) == Rules.TON_COCUK ? "accepted_c" : "accepted");
         Notification n = new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle(title)
-                .setContentText("Bu vakit için hatırlatma kapandı.")
+                .setContentText(L.t("closed"))
                 .setOnlyAlertOnce(true)
                 .setTimeoutAfter(5000)
                 .setAutoCancel(true)

@@ -9,6 +9,7 @@ public class ActionReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Context c = context.getApplicationContext();
+        Store.applyLang(c);
         String key = intent.getStringExtra("key");
         if (key != null) {
             Store.setPrayed(c, key, true);

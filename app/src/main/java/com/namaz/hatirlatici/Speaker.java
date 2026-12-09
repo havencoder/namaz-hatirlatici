@@ -23,7 +23,7 @@ public class Speaker {
             });
             ready.await(5, TimeUnit.SECONDS);
             if (!ok[0]) return;
-            tts[0].setLanguage(new Locale("tr", "TR"));
+            tts[0].setLanguage(L.locale());
             final CountDownLatch done = new CountDownLatch(1);
             tts[0].setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override

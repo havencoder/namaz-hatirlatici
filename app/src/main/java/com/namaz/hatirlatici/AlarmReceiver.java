@@ -11,6 +11,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         final PendingResult pr = goAsync();
         new Thread(() -> {
             try {
+                Store.applyLang(c);
                 String type = intent.getStringExtra("type");
                 String key = intent.getStringExtra("key");
                 long end = intent.getLongExtra("end", 0);
@@ -25,6 +26,8 @@ public class AlarmReceiver extends BroadcastReceiver {
                     said = Notifier.cuma(c, intent);
                 } else if ("SAHUR".equals(type) && !ozel) {
                     said = Notifier.sahur(c, intent);
+                } else if ("TERAVIH".equals(type) && stillOn && !ozel) {
+                    said = Notifier.teravih(c, intent);
                 } else if ("WEEKLY".equals(type)) {
                     said = Notifier.weekly(c);
                 }

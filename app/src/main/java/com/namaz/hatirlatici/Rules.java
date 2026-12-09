@@ -30,9 +30,10 @@ public final class Rules {
     /** Ton seçenekleri. */
     public static final int TON_YUMUSAK = 0, TON_SAMIMI = 1, TON_SERT = 2, TON_COCUK = 3;
 
-    public static final String[] TON_ADLARI = {
-            "Yumuşak", "Samimi (önerilen)", "Sert", "Çocuk modu (kızmaz, yıldız verir)"
-    };
+    /** Ton adları, seçili dilde. */
+    public static String[] tonAdlari() {
+        return new String[]{L.t("tone0"), L.t("tone1"), L.t("tone2"), L.t("tone3")};
+    }
 
     /** Bir hatırlatmanın zamanı ve vaktin son hatırlatması olup olmadığı. */
     public static final class Reminder {
@@ -86,9 +87,9 @@ public final class Rules {
         long m = Math.max(0, Math.round(ms / (double) MIN));
         long h = m / 60;
         m = m % 60;
-        if (h == 0) return m + " dk";
-        if (m == 0) return h + " sa";
-        return h + " sa " + m + " dk";
+        if (h == 0) return L.t("dur_m", m);
+        if (m == 0) return L.t("dur_h", h);
+        return L.t("dur_hm", h, m);
     }
 
     /**
@@ -100,53 +101,27 @@ public final class Rules {
     public static String[] reminderText(int ton, String name, long leftMs, String endName,
                                         String endHm, boolean last, boolean zorlaniyor) {
         String kalan = dur(leftMs);
-        String title;
+        String title = L.t(last ? "rem_last" : "rem_title", L.prayer(name), kalan);
         String body;
-        if (last) {
-            title = "Hala kılmadın mı??? " + name + " vaktinin çıkmasına " + kalan + " kaldı";
-        } else {
-            title = "⏰ " + name + " vaktinin çıkmasına " + kalan + " kaldı";
-        }
         if (zorlaniyor && ton != TON_COCUK) {
-            body = "Geçmişe takılma, bu vakitle yeniden başla 🌱";
+            body = L.t("restart");
         } else {
-            switch (ton) {
-                case TON_YUMUSAK:
-                    body = last ? "Vakit daralıyor, fırsat varken kılabilirsin." : "Uygun olduğunda kılmayı unutma.";
-                    break;
-                case TON_SERT:
-                    body = last ? "Son dakikalar! Ertelemeyi bırak, hemen kalk." : "Ertelemeyi bırak, namaz bekliyor.";
-                    break;
-                case TON_COCUK:
-                    body = last ? "Haydi, yıldızını kaçırma! ⭐" : "Namazını kılınca bir yıldız kazanacaksın ⭐";
-                    break;
-                default:
-                    body = last ? "Vakit çıkmak üzere, şimdi kıl." : "Namazını kıldın mı?";
-            }
+            int tn = (ton < 0 || ton > 3) ? TON_SAMIMI : ton;
+            body = L.t("t" + tn + (last ? "l" : ""));
         }
-        body += " (" + endName + " " + endHm + ")\nKıldıysan \"Kıldım\"a dokun.";
+        body += L.t("rem_tail", L.prayer(endName), endHm);
         return new String[]{title, body};
     }
 
     /** Haftalık rapordaki uyarı cümlesi. */
     public static String weeklyNote(int ton, int kilinan, int toplam, String enZayif, boolean zorlaniyor) {
-        if (toplam == 0) return "Bu hafta için kayıt yok.";
+        if (toplam == 0) return L.t("wn_none");
         int yuzde = Math.round(100f * kilinan / toplam);
-        if (ton == TON_COCUK) {
-            return "Bu hafta " + kilinan + " yıldız topladın ⭐ Aferin! Gelecek hafta daha fazlası için haydi.";
-        }
-        if (yuzde == 100) return "Maşallah, bu hafta hiç vakit kaçırmadın. Aynen devam!";
-        if (zorlaniyor || yuzde < 40) {
-            return "Zor bir hafta olmuş. Kendini suçlama; bugün tek bir vakitle yeniden başla 🌱";
-        }
-        String zayif = enZayif == null ? "" : " En çok " + enZayif + " namazı aksadı.";
-        switch (ton) {
-            case TON_YUMUSAK:
-                return "Bu hafta %" + yuzde + "." + zayif + " Biraz daha gayretle tamamlanır.";
-            case TON_SERT:
-                return "Bu hafta %" + yuzde + "." + zayif + " Bu kadar aksatma olmaz, gelecek hafta tam istiyorum!";
-            default:
-                return "Bu hafta %" + yuzde + "." + zayif + " Biraz kızdım ama yapabileceğini biliyorum. Gelecek hafta daha iyisi!";
-        }
+        if (ton == TON_COCUK) return L.t("wn_child", kilinan);
+        if (yuzde == 100) return L.t("wn_full");
+        if (zorlaniyor || yuzde < 40) return L.t("wn_hard");
+        String zayif = enZayif == null ? "" : L.t("wn_weak", L.prayer(enZayif));
+        int tn = ton == TON_YUMUSAK ? 0 : ton == TON_SERT ? 2 : 1;
+        return L.t("wn_" + tn, yuzde, zayif);
     }
 }

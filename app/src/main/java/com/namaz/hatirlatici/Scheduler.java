@@ -31,7 +31,7 @@ public class Scheduler {
 
     public static class Event {
         public long time;
-        public String type; // ENTRY, REMIND, CUMA, SAHUR, WEEKLY
+        public String type; // ENTRY, REMIND, CUMA, SAHUR, TERAVIH, WEEKLY
         public boolean last;
         public Period p;
     }
@@ -116,6 +116,11 @@ public class Scheduler {
                     long t = p.start - Store.sahurDk(c) * MIN;
                     if (t > now) best = pick(best, t, "SAHUR", p, false);
                 }
+                // Ramazan: yatsı ezanından sonra teravih hatırlatması
+                if (Store.ramazan(c) && p.name.equals("Yatsı")) {
+                    long t = p.start + Store.teravihDk(c) * MIN;
+                    if (t > now && t < p.end) best = pick(best, t, "TERAVIH", p, false);
+                }
             }
         }
         // Haftalık özet: her pazar 21:30
@@ -139,7 +144,7 @@ public class Scheduler {
         if (e == null) {
             i.putExtra("type", "RETRY");
             when = now + 60 * MIN;
-            Store.setNextInfo(c, "Vakitler alınamadı, 1 saat sonra tekrar denenecek.");
+            Store.setNextInfo(c, L.t("retry"));
         } else {
             when = e.time;
             i.putExtra("type", e.type);
@@ -156,14 +161,15 @@ public class Scheduler {
                 i.putExtra("endName", p.endName);
             }
             switch (e.type) {
-                case "ENTRY": what = e.p.name + " vakti girişi"; break;
-                case "REMIND": what = e.p.name + (e.last ? " son hatırlatma" : " hatırlatması"); break;
-                case "CUMA": what = "Cuma namazı hazırlığı"; break;
-                case "SAHUR": what = "Sahur"; break;
-                default: what = "Haftalık özet";
+                case "ENTRY": what = L.t("ev_entry", L.prayer(e.p.name)); break;
+                case "REMIND": what = L.t(e.last ? "ev_last" : "ev_remind", L.prayer(e.p.name)); break;
+                case "CUMA": what = L.t("ev_cuma"); break;
+                case "SAHUR": what = L.t("ev_sahur"); break;
+                case "TERAVIH": what = L.t("ev_teravih"); break;
+                default: what = L.t("ev_weekly");
             }
-            Store.setNextInfo(c, "Sıradaki bildirim: " + what + " ("
-                    + Instant.ofEpochMilli(when).atZone(ZoneId.systemDefault()).format(f) + ")");
+            Store.setNextInfo(c, L.t("next", what,
+                    Instant.ofEpochMilli(when).atZone(ZoneId.systemDefault()).format(f)));
         }
         PendingIntent pi = PendingIntent.getBroadcast(c, 100, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

@@ -65,6 +65,13 @@ public class Store {
     }
 
     // ---- Kişisel ayarlar ----
+    /** Dil kodu: auto, tr, en, nl, de, zh, ja */
+    public static String lang(Context c) { return s(c, "lang", "auto"); }
+    public static void setLang(Context c, String v) { put(c, "lang", v); }
+    /** Seçili dili etkinleştir; her ekran ve alarmın başında çağrılır. */
+    public static void applyLang(Context c) { L.use(lang(c)); }
+    public static int teravihDk(Context c) { return i(c, "teravihDk", 20); }
+    public static void setTeravihDk(Context c, int v) { put(c, "teravihDk", v); }
     public static int ton(Context c) { return i(c, "ton", Rules.TON_SAMIMI); }
     public static void setTon(Context c, int v) { put(c, "ton", v); }
     public static boolean ozelGun(Context c) { return b(c, "ozel", false); }

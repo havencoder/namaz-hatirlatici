@@ -14,7 +14,6 @@ import java.util.List;
  */
 public class Stats {
 
-    public static final String[] GUN = {"Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"};
 
     /** Biten vakitlerin sonucunu yazar: kılındı, kılınmadı (kazaya eklenir) veya muaf. */
     public static void close(Context c) {
@@ -77,14 +76,14 @@ public class Stats {
         public int kilinanToplam() { int s = 0; for (int v : kilinan) s += v; return s; }
         public int toplamToplam() { int s = 0; for (int v : toplam) s += v; return s; }
 
-        /** En çok kaçan vakit (küçük harfle), yoksa null. */
+        /** En çok kaçan vakit (iç adı, Türkçe), yoksa null. */
         public String enZayif() {
             int best = -1, worst = 0;
             for (int i = 0; i < 5; i++) {
                 int miss = toplam[i] - kilinan[i];
                 if (miss > worst) { worst = miss; best = i; }
             }
-            return best < 0 ? null : Scheduler.NAMES[best].toLowerCase(new java.util.Locale("tr", "TR"));
+            return best < 0 ? null : Scheduler.NAMES[best];
         }
     }
 
@@ -104,7 +103,7 @@ public class Stats {
                     w.kilinan[v]++;
                     if (Store.cemaat(c, key)) w.cemaat++;
                 } else {
-                    w.kacan.add(day.format(f) + " " + GUN[d] + " — " + name);
+                    w.kacan.add(day.format(f) + " " + L.day(d) + " — " + L.prayer(name));
                     w.kacanKey.add(new String[]{name, key});
                 }
             }
@@ -127,24 +126,27 @@ public class Stats {
     /** Excel'in Türkçe ayarlarla doğrudan açtığı CSV (noktalı virgül, UTF-8 BOM). */
     public static String csv(Context c, LocalDate from, LocalDate to) {
         StringBuilder sb = new StringBuilder("﻿");
-        sb.append("Tarih;Gün;Sabah;Öğle;İkindi;Akşam;Yatsı;Kılınan;Toplam;Cemaatle\r\n");
+        sb.append(L.t("c_date")).append(';').append(L.t("c_day"));
+        for (String n : Scheduler.NAMES) sb.append(';').append(L.prayer(n));
+        sb.append(';').append(L.t("c_prayed")).append(';').append(L.t("c_total"))
+                .append(';').append(L.t("c_cem")).append("\r\n");
         DateTimeFormatter f = DateTimeFormatter.ofPattern("dd.MM.yyyy");
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
             int k = 0, t = 0, cm = 0;
-            sb.append(d.format(f)).append(';').append(GUN[d.getDayOfWeek().getValue() - 1]);
+            sb.append(d.format(f)).append(';').append(L.day(d.getDayOfWeek().getValue() - 1));
             for (String n : Scheduler.NAMES) {
                 String key = n + "_" + d;
                 String s = state(c, key);
                 String cell;
                 if (s == null) cell = "-";
-                else if ("E".equals(s)) cell = "Muaf";
+                else if ("E".equals(s)) cell = L.t("cell_e");
                 else {
                     t++;
                     if ("P".equals(s)) {
                         k++;
-                        if (Store.cemaat(c, key)) { cm++; cell = "Kılındı (cemaat)"; }
-                        else cell = "Kılındı";
-                    } else cell = "Kılınmadı";
+                        if (Store.cemaat(c, key)) { cm++; cell = L.t("cell_pc"); }
+                        else cell = L.t("cell_p");
+                    } else cell = L.t("cell_m");
                 }
                 sb.append(';').append(cell);
             }

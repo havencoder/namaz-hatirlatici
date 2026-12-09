@@ -1,4 +1,4 @@
-# 🕌 Namaz Hatırlatıcı (Android) — sürüm 2
+# 🕌 Namaz Hatırlatıcı (Android) — sürüm 2.1
 
 Vakit girince bildirim gönderir, namaz kılınana kadar hatırlatır, haftalık istatistik tutar ve aksatınca (istersen) biraz kızar. Bildirimdeki **✅ Kıldım** veya **🕌 Cemaatle kıldım** butonuna dokununca o vakit için hatırlatmalar susar.
 
@@ -20,10 +20,11 @@ Her vaktin son hatırlatması **"Hala kılmadın mı???"** diye başlar. Ezandan
 4. **Özel gün modu:** Hatırlatmalar durur, o vakitler istatistikte "muaf" sayılır. Bilgi sadece telefonda durur, raporlarda görünmez.
 5. **İkindi hesabı ve yurt dışı:** Diyanet standardı veya asr-ı sani. Yurt dışında ülke + şehir yazılır; yüksek enlemlerde açı tabanlı düzeltme kullanılır.
 6. **Kaza takibi:** Kılınmadan geçen vakitler kaza listesine kendiliğinden eklenir; kıldıkça düşülür. Yanlışlıkla "kılınmadı" görünen vakit düzeltilebilir.
-7. **Cuma, cemaat, Ramazan:** Cuma'da öğleden 45 dk önce hazırlık hatırlatması; cemaatle kılınanlar ayrıca sayılır; yakındaki camiler haritada açılır; Ramazan modunda sahur hatırlatması, iftar bildirimi ve oruç takibi.
+7. **Cuma, cemaat, Ramazan:** Cuma'da öğleden 45 dk önce hazırlık hatırlatması; cemaatle kılınanlar ayrıca sayılır; yakındaki camiler haritada açılır; Ramazan modunda sahur hatırlatması, iftar bildirimi, teravih hatırlatması (yatsı ezanından 10/20/30/45 dk sonra) ve oruç takibi.
 8. **İçerik ilkesi:** Uygulamada hadis veya dini hüküm yoktur. Eklenecek içerik sadece kaynağı doğrulanmış olacaktır.
 9. **Erişilebilirlik:** Büyük yazı ve bildirimleri sesli okuma (telefonun Türkçe sesiyle). Çocuk modu kızmaz, yıldız verir.
 10. **Ücretsiz ve reklamsız.**
+11. **6 dil:** Türkçe, İngilizce, Hollandaca, Almanca, Çince ve Japonca. Varsayılan olarak telefonun dili kullanılır, ayarlardan değiştirilebilir. Bütün metinler `L.java` içindedir; test, eksik veya bozuk çeviri olup olmadığını kontrol eder.
 
 Haftalık rapor: her pazar 21:30'da özet bildirimi gelir. "Raporu kendine gönder" butonu, kılınmayanların listesini ve son 4 haftanın Excel'de açılan tablosunu (CSV) kullanıcının seçtiği yere (ör. kendi e-postası) gönderir.
 
