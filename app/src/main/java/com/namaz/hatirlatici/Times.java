@@ -22,8 +22,8 @@ public class Times {
 
     /** Dünden itibaren 8 günün vakitleri hafızada yoksa eksik ayları indirir. */
     public static void ensure(Context c) throws Exception {
+        if (!Store.configured(c)) return;
         String city = Store.city(c);
-        if (city == null) return;
         LocalDate today = LocalDate.now();
         Set<String> months = new LinkedHashSet<>();
         for (int i = -1; i <= 7; i++) {
@@ -47,9 +47,21 @@ public class Times {
     }
 
     private static void fetchMonth(Context c, String city, int year, int month) throws Exception {
-        String url = "https://api.aladhan.com/v1/calendarByCity/" + year + "/" + month
-                + "?city=" + URLEncoder.encode(Cities.ascii(city), "UTF-8")
-                + "&country=Turkey&method=13";
+        // Sadece şehir adı gönderilir; GPS konumu hiçbir zaman gönderilmez.
+        String url;
+        if (Store.abroad(c)) {
+            // Yurt dışı: yüksek enlemlerde (ör. kuzey Avrupa yazı) yatsı/imsak hesaplanamayınca
+            // açı tabanlı düzeltme (latitudeAdjustmentMethod=3) kullanılır.
+            url = "https://api.aladhan.com/v1/calendarByCity/" + year + "/" + month
+                    + "?city=" + URLEncoder.encode(Cities.ascii(Store.abroadCity(c)), "UTF-8")
+                    + "&country=" + URLEncoder.encode(Cities.ascii(Store.country(c)), "UTF-8")
+                    + "&method=13&latitudeAdjustmentMethod=3";
+        } else {
+            url = "https://api.aladhan.com/v1/calendarByCity/" + year + "/" + month
+                    + "?city=" + URLEncoder.encode(Cities.ascii(city), "UTF-8")
+                    + "&country=Turkey&method=13";
+        }
+        url += "&school=" + Store.asr(c);
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setConnectTimeout(8000);
         con.setReadTimeout(12000);

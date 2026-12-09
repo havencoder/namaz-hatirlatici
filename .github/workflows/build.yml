@@ -22,8 +22,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Hatirlatma kurallarini test et
+        shell: bash
+        run: |
+          set -o pipefail
+          sh test/run.sh 2>&1 | tee build.log
+
       - name: APK derle
-        run: gradle assembleRelease --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon 2>&1 | tee -a build.log
 
       - name: APK adini duzelt
         run: cp app/build/outputs/apk/release/app-release.apk NamazHatirlatici.apk
@@ -31,6 +40,17 @@ jobs:
       - name: Indirme linkine koy
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.${{ github.run_number }}
-          name: Namaz Hatirlatici v1.${{ github.run_number }}
+          tag_name: v2.${{ github.run_number }}
+          name: Namaz Hatirlatici v2.${{ github.run_number }}
           files: NamazHatirlatici.apk
+
+      # Derleme hatasi olursa gunlugu herkese acik bir on-surum olarak koy,
+      # boylece hatayi giris yapmadan okuyup duzeltebiliriz. Indirme linkini etkilemez.
+      - name: Hata gunlugunu yayinla
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: derleme-hatasi-${{ github.run_number }}
+          name: Derleme hatasi ${{ github.run_number }}
+          prerelease: true
+          files: build.log

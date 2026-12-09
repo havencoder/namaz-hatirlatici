@@ -6,23 +6,22 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Kurallar (Claude ile kurulan düzenin aynısı):
- * 1) Vakit girince bildirim: vaktin çıkmasına ne kadar kaldı.
- * 2) Kılınmadıysa vakit bitene kadar her saat başı "kıldın mı?" bildirimi.
- * 3) "Kıldım" denince o vakit için hatırlatma biter; sonraki vakitte döngü yeniden başlar.
+ * Bir sonraki bildirimi bulur ve tek bir alarm kurar. Alarm çalınca bildirim gösterilir
+ * ve hemen ardından yine bir sonraki alarm kurulur. Hatırlatma kuralları Rules sınıfındadır.
  */
 public class Scheduler {
+
+    public static final String[] NAMES = {"Sabah", "Öğle", "İkindi", "Akşam", "Yatsı"};
 
     public static class Period {
         public String name, key, startHm, endHm, endName;
@@ -32,11 +31,12 @@ public class Scheduler {
 
     public static class Event {
         public long time;
-        public String type; // ENTRY veya HOURLY
+        public String type; // ENTRY, REMIND, CUMA, SAHUR, WEEKLY
+        public boolean last;
         public Period p;
     }
 
-    private static final long MIN = 60_000L;
+    private static final long MIN = Rules.MIN;
 
     public static long ms(LocalDate d, String hm) {
         return d.atTime(LocalTime.parse(hm)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
@@ -81,42 +81,56 @@ public class Scheduler {
         return null;
     }
 
-    public static Event next(Context c, long now) {
-        boolean night = Store.night(c);
-        ZoneId zone = ZoneId.systemDefault();
-        Event best = null;
-        for (Period p : periods(c, LocalDate.now().minusDays(1), 4)) {
-            if (p.start > now) best = pick(best, p.start, "ENTRY", p);
-            if (p.end <= now || Store.prayed(c, p.key)) continue;
-            long base = Math.max(now, p.start);
-            ZonedDateTime z = Instant.ofEpochMilli(base).atZone(zone)
-                    .truncatedTo(ChronoUnit.HOURS).plusHours(1);
-            while (z.toInstant().toEpochMilli() < p.end) {
-                long t = z.toInstant().toEpochMilli();
-                boolean tooSoon = t - p.start < 20 * MIN;      // ezandan hemen sonra tekrar çalmasın
-                boolean quiet = !night && p.name.equals("Yatsı")
-                        && (z.getHour() >= 23 || z.toLocalDate().isAfter(p.date));
-                if (!tooSoon && !quiet) {
-                    best = pick(best, t, "HOURLY", p);
-                    break;
-                }
-                z = z.plusHours(1);
-            }
-        }
-        return best;
-    }
-
-    private static Event pick(Event best, long t, String type, Period p) {
+    private static Event pick(Event best, long t, String type, Period p, boolean last) {
         if (best != null && best.time <= t) return best;
         Event e = new Event();
         e.time = t;
         e.type = type;
         e.p = p;
+        e.last = last;
         return e;
     }
 
+    public static Event next(Context c, long now) {
+        ZoneId zone = ZoneId.systemDefault();
+        boolean ozel = Store.ozelGun(c);
+        Event best = null;
+        for (Period p : periods(c, LocalDate.now().minusDays(1), 4)) {
+            if (!ozel) {
+                if (p.start > now) best = pick(best, p.start, "ENTRY", p, false);
+                if (p.end > now && !Store.prayed(c, p.key)) {
+                    for (Rules.Reminder r : Rules.reminders(p.name, p.date, p.start, p.end, zone)) {
+                        if (r.time > now) {
+                            best = pick(best, r.time, "REMIND", p, r.last);
+                            break;
+                        }
+                    }
+                }
+                // Cuma: öğle ezanından 45 dk önce hazırlık hatırlatması
+                if (Store.cuma(c) && p.name.equals("Öğle") && p.date.getDayOfWeek() == DayOfWeek.FRIDAY) {
+                    long t = p.start - 45 * MIN;
+                    if (t > now) best = pick(best, t, "CUMA", p, false);
+                }
+                // Ramazan: imsaktan önce sahur hatırlatması
+                if (Store.ramazan(c) && p.name.equals("Sabah")) {
+                    long t = p.start - Store.sahurDk(c) * MIN;
+                    if (t > now) best = pick(best, t, "SAHUR", p, false);
+                }
+            }
+        }
+        // Haftalık özet: her pazar 21:30
+        if (Store.weekly(c)) {
+            LocalDate d = LocalDate.now();
+            while (d.getDayOfWeek() != DayOfWeek.SUNDAY) d = d.plusDays(1);
+            long t = ms(d, "21:30");
+            if (t <= now) t = ms(d.plusDays(7), "21:30");
+            best = pick(best, t, "WEEKLY", null, false);
+        }
+        return best;
+    }
+
     public static void scheduleNext(Context c) {
-        if (Store.city(c) == null) return;
+        if (!Store.configured(c)) return;
         long now = System.currentTimeMillis();
         Event e = next(c, now);
         Intent i = new Intent(c, AlarmReceiver.class);
@@ -128,16 +142,26 @@ public class Scheduler {
             Store.setNextInfo(c, "Vakitler alınamadı, 1 saat sonra tekrar denenecek.");
         } else {
             when = e.time;
-            Period p = e.p;
             i.putExtra("type", e.type);
-            i.putExtra("name", p.name);
-            i.putExtra("key", p.key);
-            i.putExtra("start", p.start);
-            i.putExtra("end", p.end);
-            i.putExtra("startHm", p.startHm);
-            i.putExtra("endHm", p.endHm);
-            i.putExtra("endName", p.endName);
-            String what = e.type.equals("ENTRY") ? p.name + " vakti girişi" : p.name + " saatlik hatırlatma";
+            i.putExtra("last", e.last);
+            String what;
+            if (e.p != null) {
+                Period p = e.p;
+                i.putExtra("name", p.name);
+                i.putExtra("key", p.key);
+                i.putExtra("start", p.start);
+                i.putExtra("end", p.end);
+                i.putExtra("startHm", p.startHm);
+                i.putExtra("endHm", p.endHm);
+                i.putExtra("endName", p.endName);
+            }
+            switch (e.type) {
+                case "ENTRY": what = e.p.name + " vakti girişi"; break;
+                case "REMIND": what = e.p.name + (e.last ? " son hatırlatma" : " hatırlatması"); break;
+                case "CUMA": what = "Cuma namazı hazırlığı"; break;
+                case "SAHUR": what = "Sahur"; break;
+                default: what = "Haftalık özet";
+            }
             Store.setNextInfo(c, "Sıradaki bildirim: " + what + " ("
                     + Instant.ofEpochMilli(when).atZone(ZoneId.systemDefault()).format(f) + ")");
         }
@@ -152,11 +176,6 @@ public class Scheduler {
     }
 
     public static String dur(long ms) {
-        long m = Math.max(0, Math.round(ms / (double) MIN));
-        long h = m / 60;
-        m = m % 60;
-        if (h == 0) return m + " dk";
-        if (m == 0) return h + " sa";
-        return h + " sa " + m + " dk";
+        return Rules.dur(ms);
     }
 }
